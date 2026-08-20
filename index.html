@@ -291,9 +291,9 @@
 <body>
 <div class="wrap">
 
-  <div class="eyebrow"><span class="dot"></span>ANÁLISIS DE ENLACES · HEURÍSTICO</div>
+  <div class="eyebrow"><span class="dot"></span>ANÁLISIS DE ENLACES · HEURÍSTICO + GOOGLE SAFE BROWSING</div>
   <h1>Escáner de <span>enlaces</span></h1>
-  <p class="sub">Pega una URL y el sistema la examina en busca de patrones típicos de phishing y sitios maliciosos. Análisis local, basado en reglas — no consulta bases de datos externas.</p>
+  <p class="sub">Pega una URL y el sistema la examina en busca de patrones típicos de phishing y sitios maliciosos, combinando reglas propias con la base de datos de Google Safe Browsing.</p>
 
   <div class="terminal">
     <div class="terminal-bar">
@@ -334,7 +334,7 @@
   </div>
 
   <footer>
-    Este análisis es orientativo: se basa en patrones comunes (dominios sospechosos, acortadores, imitación de marcas, etc.) y no reemplaza herramientas profesionales de seguridad como Google Safe Browsing o VirusTotal.
+    Este análisis es orientativo: combina patrones comunes (dominios sospechosos, acortadores, imitación de marcas, etc.) con una consulta en tiempo real a Google Safe Browsing. No reemplaza herramientas profesionales de seguridad como VirusTotal.
   </footer>
 
 </div>
@@ -351,6 +351,10 @@ const checkedUrl = document.getElementById('checkedUrl');
 const reasonList = document.getElementById('reasonList');
 const scoreText = document.getElementById('scoreText');
 const hintText = document.getElementById('hintText');
+
+// URL de tu Worker de Cloudflare (proxy hacia Google Safe Browsing)
+const SAFE_BROWSING_PROXY = 'https://link-analyzer-proxy.ttvsandro.workers.dev';
+const SAFE_BROWSING_TIMEOUT_MS = 6000;
 
 const SHORTENERS = ['bit.ly','tinyurl.com','goo.gl','t.co','ow.ly','is.gd','buff.ly',
   'adf.ly','shorte.st','cutt.ly','rebrand.ly','tiny.cc','rb.gy','shorturl.at','v.gd','soo.gd'];
@@ -485,6 +489,37 @@ function analizarURL(raw){
   return { score, reasons };
 }
 
+async function consultarSafeBrowsing(url){
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), SAFE_BROWSING_TIMEOUT_MS);
+
+  try{
+    const resp = await fetch(SAFE_BROWSING_PROXY, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url }),
+      signal: controller.signal
+    });
+    clearTimeout(timeoutId);
+
+    if(!resp.ok){
+      return { status: 'error' };
+    }
+    const data = await resp.json();
+    return { status: 'ok', unsafe: !!data.unsafe, threats: data.threats || [] };
+  } catch(e){
+    clearTimeout(timeoutId);
+    return { status: 'error' };
+  }
+}
+
+const THREAT_LABELS = {
+  MALWARE: 'malware',
+  SOCIAL_ENGINEERING: 'phishing / ingeniería social',
+  UNWANTED_SOFTWARE: 'software no deseado',
+  POTENTIALLY_HARMFUL_APPLICATION: 'aplicación potencialmente dañina'
+};
+
 function veredictoDe(score){
   if(score >= 50) return {label:'MALICIOSO', cls:'danger'};
   if(score >= 20) return {label:'SOSPECHOSO', cls:'warn'};
@@ -496,10 +531,11 @@ const LOG_STEPS = [
   'comprobando dominio y subdominios...',
   'buscando patrones de suplantación de marca...',
   'evaluando protocolo y certificado...',
+  'consultando Google Safe Browsing...',
   'calculando puntaje de riesgo...'
 ];
 
-function runScan(){
+async function runScan(){
   const raw = urlInput.value.trim();
   hintText.textContent = '';
   if(!raw){
@@ -512,6 +548,13 @@ function runScan(){
   scanPanel.classList.add('active');
   scanLog.innerHTML = '';
 
+  // Lanzamos la consulta a Safe Browsing en paralelo con la animación local
+  let normalizedForApi = raw;
+  if(!/^https?:\/\//i.test(normalizedForApi)){
+    normalizedForApi = 'http://' + normalizedForApi;
+  }
+  const sbPromise = consultarSafeBrowsing(normalizedForApi);
+
   let i = 0;
   const interval = setInterval(() => {
     if(i < LOG_STEPS.length){
@@ -521,13 +564,41 @@ function runScan(){
       i++;
     } else {
       clearInterval(interval);
-      finishScan(raw);
+      sbPromise.then(sbResult => finishScan(raw, sbResult));
     }
   }, 260);
 }
 
-function finishScan(raw){
-  const { score, reasons } = analizarURL(raw);
+function finishScan(raw, sbResult){
+  const { score: localScore, reasons } = analizarURL(raw);
+  let score = localScore;
+
+  // Integramos el resultado de Google Safe Browsing
+  if(sbResult.status === 'ok'){
+    if(sbResult.unsafe){
+      score = 100;
+      const etiquetas = sbResult.threats
+        .map(t => THREAT_LABELS[t.type] || t.type.toLowerCase())
+        .filter((v, idx, arr) => arr.indexOf(v) === idx);
+      const detalle = etiquetas.length ? ` (${etiquetas.join(', ')})` : '';
+      reasons.unshift({
+        type: 'flag',
+        text: `Google Safe Browsing marca este enlace como peligroso${detalle}.`
+      });
+    } else {
+      reasons.push({
+        type: 'pass',
+        text: 'Google Safe Browsing no encuentra este enlace en sus listas de sitios peligrosos.'
+      });
+    }
+  } else {
+    reasons.push({
+      type: 'caution',
+      text: 'No se pudo consultar Google Safe Browsing en este momento; el veredicto se basa solo en el análisis heurístico local.'
+    });
+  }
+
+  score = Math.min(score, 100);
   const v = veredictoDe(score);
 
   scanPanel.classList.remove('active');
