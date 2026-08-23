@@ -286,56 +286,284 @@
   @media (prefers-reduced-motion: reduce){
     .dot, .radar-sweep, .verdict.active{ animation: none; }
   }
+
+  /* Pestañas ENLACE / ARCHIVO */
+  .tabs{
+    display:flex; gap: 8px; margin-bottom: 18px;
+  }
+  .tab-btn{
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    background: var(--panel);
+    color: var(--text-dim);
+    border: 1px solid var(--line);
+    padding: 10px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+  }
+  .tab-btn:hover{ color: var(--text); }
+  .tab-btn.active{
+    color: var(--amber);
+    border-color: rgba(255,176,0,0.4);
+    background: rgba(255,176,0,0.08);
+  }
+  .tab-panel{ display:none; }
+  .tab-panel.active{ display:block; }
+
+  /* Zona de subida de archivos */
+  .dropzone{
+    margin: 16px; margin-top: 4px;
+    border: 1.5px dashed var(--line);
+    border-radius: 8px;
+    padding: 28px 16px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .dropzone:hover, .dropzone.dragover{
+    border-color: var(--amber);
+    background: rgba(255,176,0,0.05);
+  }
+  .dropzone-icon{
+    font-family: var(--mono);
+    color: var(--text-dim);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+  }
+  .dropzone-main{
+    font-family: var(--sans);
+    color: var(--text);
+    font-size: 14px;
+    margin-top: 8px;
+  }
+  .dropzone-main span{ color: var(--amber); font-weight: 600; }
+  .dropzone-sub{
+    font-family: var(--mono);
+    color: var(--text-dim);
+    font-size: 11px;
+    margin-top: 6px;
+  }
+  #fileInput{ display:none; }
+
+  .file-chip{
+    margin: 0 16px 16px;
+    display:flex; align-items:center; justify-content:space-between; gap: 10px;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 10px 14px;
+    display:none;
+  }
+  .file-chip.active{ display:flex; }
+  .file-chip-name{
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: var(--text);
+    word-break: break-all;
+  }
+  .file-chip-size{
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    flex-shrink:0;
+  }
+  .file-chip-remove{
+    background: none; border: none; color: var(--text-dim);
+    cursor:pointer; font-family: var(--mono); font-size: 14px; flex-shrink:0;
+  }
+  .file-chip-remove:hover{ color: var(--danger); }
+
+  .consent-row{
+    margin: 0 16px 16px;
+    display:flex; align-items:flex-start; gap: 8px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    line-height: 1.6;
+  }
+  .consent-row input{ margin-top: 3px; flex-shrink:0; }
+
+  /* Barra de porcentaje para "Potencialmente peligroso" */
+  .percent-meter{
+    margin-top: 10px;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--panel-2);
+    overflow: hidden;
+  }
+  .percent-meter-fill{
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.4s ease;
+  }
+  .verdict.safe .percent-meter-fill{ background: var(--safe); }
+  .verdict.warn .percent-meter-fill{ background: var(--warn); }
+  .verdict.danger .percent-meter-fill{ background: var(--danger); }
+
+  /* Tipo de archivo detectado */
+  .filetype-row{
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-bottom: 14px;
+  }
+  .filetype-row b{ color: var(--text); font-weight: 600; }
+
+  /* Etiquetas de clasificación de malware */
+  .malware-tags{
+    display:flex; flex-wrap:wrap; gap: 8px;
+    margin: 4px 0 18px;
+  }
+  .malware-tag{
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: rgba(255,71,87,0.12);
+    color: var(--danger);
+    border: 1px solid rgba(255,71,87,0.3);
+  }
+
+  .engine-note{
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--line);
+    line-height: 1.6;
+  }
 </style>
 </head>
 <body>
 <div class="wrap">
 
-  <div class="eyebrow"><span class="dot"></span>ANÁLISIS DE ENLACES · HEURÍSTICO + GOOGLE SAFE BROWSING</div>
-  <h1>Escáner de <span>enlaces</span></h1>
-  <p class="sub">Pega una URL y el sistema la examina en busca de patrones típicos de phishing y sitios maliciosos, combinando reglas propias con la base de datos de Google Safe Browsing.</p>
+  <div class="eyebrow"><span class="dot"></span>ANÁLISIS DE ENLACES Y ARCHIVOS · HEURÍSTICO + MOTORES REALES</div>
+  <h1>Escáner de <span>seguridad</span></h1>
+  <p class="sub">Analiza una URL o sube un archivo. El sistema combina reglas propias con Google Safe Browsing (enlaces) y VirusTotal (archivos, 70+ motores antivirus) para darte un veredicto claro.</p>
 
-  <div class="terminal">
-    <div class="terminal-bar">
-      <span class="dots"><i></i><i></i><i></i></span>
-      escaner_de_enlaces.sh
-    </div>
-    <div class="input-row">
-      <span class="prompt">&gt;</span>
-      <input id="urlInput" type="text" placeholder="pega el link aquí, ej: https://ejemplo.com" autocomplete="off" spellcheck="false">
-    </div>
-    <div class="actions">
-      <button id="scanBtn">ANALIZAR ENLACE</button>
-    </div>
-    <div class="hint" id="hintText"></div>
+  <div class="tabs">
+    <button class="tab-btn active" id="tabLinkBtn">ANALIZAR ENLACE</button>
+    <button class="tab-btn" id="tabFileBtn">ANALIZAR ARCHIVO</button>
   </div>
 
-  <div class="scan-panel" id="scanPanel">
-    <div class="radar"><div class="radar-sweep"></div></div>
-    <div class="scan-log" id="scanLog"></div>
-  </div>
+  <!-- ===================== PESTAÑA: ENLACE ===================== -->
+  <div class="tab-panel active" id="linkTab">
 
-  <div class="verdict" id="verdictCard">
-    <div class="verdict-head">
-      <div>
-        <div class="verdict-label">VEREDICTO</div>
-        <div class="verdict-title" id="verdictTitle">—</div>
+    <div class="terminal">
+      <div class="terminal-bar">
+        <span class="dots"><i></i><i></i><i></i></span>
+        escaner_de_enlaces.sh
       </div>
-      <div class="verdict-badge" id="verdictBadge">—</div>
+      <div class="input-row">
+        <span class="prompt">&gt;</span>
+        <input id="urlInput" type="text" placeholder="pega el link aquí, ej: https://ejemplo.com" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="actions">
+        <button id="scanBtn">ANALIZAR ENLACE</button>
+      </div>
+      <div class="hint" id="hintText"></div>
     </div>
-    <div class="verdict-body">
-      <div class="checked-url" id="checkedUrl"></div>
-      <ul class="reason-list" id="reasonList"></ul>
-      <div class="score-row">
-        <span>PUNTAJE DE RIESGO</span>
-        <span id="scoreText">0 / 100</span>
+
+    <div class="scan-panel" id="scanPanel">
+      <div class="radar"><div class="radar-sweep"></div></div>
+      <div class="scan-log" id="scanLog"></div>
+    </div>
+
+    <div class="verdict" id="verdictCard">
+      <div class="verdict-head">
+        <div>
+          <div class="verdict-label">VEREDICTO</div>
+          <div class="verdict-title" id="verdictTitle">—</div>
+        </div>
+        <div class="verdict-badge" id="verdictBadge">—</div>
+      </div>
+      <div class="verdict-body">
+        <div class="checked-url" id="checkedUrl"></div>
+        <ul class="reason-list" id="reasonList"></ul>
+        <div class="score-row">
+          <span>PUNTAJE DE RIESGO</span>
+          <span id="scoreText">0 / 100</span>
+        </div>
       </div>
     </div>
+
+    <footer>
+      Este análisis es orientativo: combina patrones comunes (dominios sospechosos, acortadores, imitación de marcas, etc.) con una consulta en tiempo real a Google Safe Browsing. No reemplaza herramientas profesionales de seguridad como VirusTotal.
+    </footer>
+
   </div>
 
-  <footer>
-    Este análisis es orientativo: combina patrones comunes (dominios sospechosos, acortadores, imitación de marcas, etc.) con una consulta en tiempo real a Google Safe Browsing. No reemplaza herramientas profesionales de seguridad como VirusTotal.
-  </footer>
+  <!-- ===================== PESTAÑA: ARCHIVO ===================== -->
+  <div class="tab-panel" id="fileTab">
+
+    <div class="terminal">
+      <div class="terminal-bar">
+        <span class="dots"><i></i><i></i><i></i></span>
+        escaner_de_archivos.sh
+      </div>
+
+      <div class="dropzone" id="dropzone">
+        <div class="dropzone-icon">[ ↑ ]</div>
+        <div class="dropzone-main"><span>Haz clic para elegir un archivo</span> o arrástralo aquí</div>
+        <div class="dropzone-sub">Máximo 32 MB para el análisis completo en VirusTotal</div>
+      </div>
+      <input id="fileInput" type="file">
+
+      <div class="file-chip" id="fileChip">
+        <span class="file-chip-name" id="fileChipName"></span>
+        <span class="file-chip-size" id="fileChipSize"></span>
+        <button class="file-chip-remove" id="fileChipRemove" title="Quitar archivo">✕</button>
+      </div>
+
+      <div class="consent-row">
+        <input type="checkbox" id="uploadConsent" checked>
+        <label for="uploadConsent">Si el archivo es completamente desconocido para VirusTotal, permitir subirlo entero para un análisis en profundidad (recomendado). Si lo desmarcas, solo se comprobará su huella digital (hash), sin enviar el contenido del archivo a ningún sitio.</label>
+      </div>
+
+      <div class="actions">
+        <button id="fileScanBtn" disabled>ANALIZAR ARCHIVO</button>
+      </div>
+      <div class="hint" id="fileHintText"></div>
+    </div>
+
+    <div class="scan-panel" id="fileScanPanel">
+      <div class="radar"><div class="radar-sweep"></div></div>
+      <div class="scan-log" id="fileScanLog"></div>
+    </div>
+
+    <div class="verdict" id="fileVerdictCard">
+      <div class="verdict-head">
+        <div>
+          <div class="verdict-label">VEREDICTO</div>
+          <div class="verdict-title" id="fileVerdictTitle">—</div>
+        </div>
+        <div class="verdict-badge" id="fileVerdictBadge">—</div>
+      </div>
+      <div class="verdict-body">
+        <div class="checked-url" id="checkedFile"></div>
+        <div class="filetype-row" id="fileTypeRow"></div>
+        <div class="malware-tags" id="malwareTags"></div>
+        <ul class="reason-list" id="fileReasonList"></ul>
+        <div class="score-row">
+          <span id="fileScoreLabel">NIVEL DE RIESGO</span>
+          <span id="fileScoreText">0%</span>
+        </div>
+        <div class="percent-meter"><div class="percent-meter-fill" id="percentMeterFill" style="width:0%"></div></div>
+        <div class="engine-note" id="engineNote"></div>
+      </div>
+    </div>
+
+    <footer>
+      El análisis de archivos combina heurísticas propias (tipo real del archivo, firmas binarias, macros, ofuscación, cadenas de código sospechosas, entropía) con VirusTotal, que consulta más de 70 motores antivirus reales. Ningún análisis automático es 100% infalible: úsalo como una señal más, no como garantía absoluta.
+    </footer>
+
+  </div>
 
 </div>
 
@@ -365,6 +593,103 @@ const SUSPICIOUS_TLDS = ['tk','ml','ga','cf','gq','xyz','top','club','work','cli
 const BRANDS = ['paypal','google','microsoft','apple','amazon','facebook','instagram',
   'netflix','bankofamerica','wellsfargo','chase','santander','bbva','whatsapp','outlook',
   'gmail','icloud','steam','ebay'];
+
+// Dominios oficiales conocidos de cada marca. Cualquier host que sea igual a uno de
+// estos dominios, o un subdominio de uno de ellos, se considera oficial y NUNCA se
+// marca como suplantación de marca.
+const OFFICIAL_DOMAINS = {
+  paypal: ['paypal.com','paypal.me','paypalobjects.com'],
+  google: ['google.com','gmail.com','googlemail.com','youtube.com','googleusercontent.com',
+    'googleapis.com','gstatic.com','android.com','chrome.com','withgoogle.com','goo.gl','ggpht.com'],
+  microsoft: ['microsoft.com','microsoftonline.com','live.com','outlook.com','office.com',
+    'office365.com','msn.com','bing.com','xbox.com','windows.com','windowsupdate.com',
+    'skype.com','azure.com','sharepoint.com','onedrive.com','microsoftstore.com',
+    'visualstudio.com','msauth.net','msftauth.net','microsoft365.com','microsoftazure.com',
+    'msecnd.net'],
+  apple: ['apple.com','icloud.com','itunes.com','apple.news','mzstatic.com','me.com'],
+  amazon: ['amazon.com','amazonaws.com','a2z.com','primevideo.com','amazon.jobs','media-amazon.com'],
+  facebook: ['facebook.com','fb.com','fbcdn.net','messenger.com'],
+  instagram: ['instagram.com','cdninstagram.com'],
+  netflix: ['netflix.com','nflxvideo.net','nflximg.net','nflxext.com'],
+  bankofamerica: ['bankofamerica.com'],
+  wellsfargo: ['wellsfargo.com'],
+  chase: ['chase.com'],
+  santander: ['santander.com','santanderbank.com'],
+  bbva: ['bbva.com'],
+  whatsapp: ['whatsapp.com','whatsapp.net'],
+  outlook: ['outlook.com','office.com','live.com','microsoft.com'],
+  gmail: ['gmail.com','google.com','googlemail.com'],
+  icloud: ['icloud.com','apple.com','me.com'],
+  steam: ['steampowered.com','steamcommunity.com','valvesoftware.com'],
+  ebay: ['ebay.com']
+};
+
+// Algunas marcas usan además dominios por país (ej. amazon.es, google.co.uk, ebay.de).
+// Se generan de forma explícita con una lista cerrada de códigos de país legítimos,
+// evitando así aceptar TLDs gratuitos/abusados (.tk, .ml, .ga, .cf, .gq, etc.) como si
+// fueran "regionales".
+const COUNTRY_TLDS = ['es','mx','ar','cl','co','de','fr','it','ca','uk','ie','nl','be','pt',
+  'se','no','dk','fi','pl','at','ch','br','in','jp','au','sg','ae','sa','tr','gr','ro','hu',
+  'cz','sk','za','us','nz','kr','tw','hk','id','th','vn','ph'];
+
+['google','amazon','ebay','santander','bbva'].forEach(brand => {
+  if(!OFFICIAL_DOMAINS[brand]) return;
+  COUNTRY_TLDS.forEach(cc => {
+    OFFICIAL_DOMAINS[brand].push(`${brand}.${cc}`, `${brand}.co.${cc}`, `${brand}.com.${cc}`);
+  });
+});
+
+function esDominioOficial(host, dominio){
+  return host === dominio || host.endsWith('.' + dominio);
+}
+
+function marcaEsOficial(host, brand){
+  const dominios = OFFICIAL_DOMAINS[brand] || [];
+  return dominios.some(d => esDominioOficial(host, d));
+}
+
+// Palabras señuelo típicas de phishing. Se usan tanto para la ruta/consulta de la
+// URL (punto 10 más abajo) como para detectar una marca "pegada" a una de estas
+// palabras dentro del propio dominio, sin guion de por medio (ej.
+// "verifymicrosoftlogin.com", "microsoftsupport-team.net").
+const LURE_WORDS = ['login','verify','secure','security','account','update','confirm',
+  'signin','support','service','official','alert','password'];
+
+// Comprueba si el nombre de una marca aparece en el host como una PALABRA propia,
+// y no como coincidencia casual dentro de otra palabra (ej. "apple" dentro de
+// "applebees.com", que no tiene nada que ver con Apple).
+//
+// Se considera que la marca aparece "como palabra" cuando:
+//   1. Es una etiqueta completa del dominio (ej. "microsoft.evil.com")
+//   2. Es uno de los tokens de una etiqueta separada por guiones
+//      (ej. "microsoft-login-secure.com")
+//   3. Aparece pegada directamente a números, un patrón típico de dominios
+//      falsificados (ej. "paypal2024.com", "2024-paypal.net")
+//   4. Aparece pegada (sin guion) justo antes o después de una palabra señuelo
+//      típica de phishing (ej. "verifymicrosoftlogin.com", "microsoftsupport.net")
+//
+// Esto prioriza la PRECISIÓN (evitar falsos positivos sobre negocios legítimos
+// que casualmente contienen el texto de una marca, como "applebees.com" o
+// "amazonwatch.org") sin renunciar a detectar los patrones de suplantación más
+// habituales. El resto de heurísticas (TLD sospechoso, palabras señuelo en la
+// ruta, HTTPS, longitud, etc.) siguen aplicando igualmente sobre cualquier enlace,
+// se detecte o no suplantación de marca por esta regla concreta.
+function marcaApareceComoPalabra(host, brand){
+  const numRe = new RegExp(`^${brand}[0-9]+$|^[0-9]+${brand}$`);
+  return host.split('.').some(label => {
+    // Tokens separados por guion (y pegados a números dentro de cada token)
+    if(label.split('-').some(tok => tok === brand || numRe.test(tok))) return true;
+
+    // Marca pegada directamente a una palabra señuelo, sin separador
+    const idx = label.indexOf(brand);
+    if(idx === -1) return false;
+    const before = label.slice(0, idx);
+    const after = label.slice(idx + brand.length);
+    const pegadaAntes = before !== '' && LURE_WORDS.some(w => before.endsWith(w));
+    const pegadaDespues = after !== '' && LURE_WORDS.some(w => after.startsWith(w));
+    return pegadaAntes || pegadaDespues;
+  });
+}
 
 function analizarURL(raw){
   const reasons = [];
@@ -443,26 +768,33 @@ function analizarURL(raw){
     reasons.push({type:'caution', text:'El dominio tiene muchos guiones, un patrón común en dominios falsificados.'});
   }
 
-  // 9. Imitación de marca conocida (typosquatting simple)
-  const hostNoSep = host.replace(/[-.]/g, '');
+  // 9. Imitación de marca conocida (typosquatting / suplantación de marca)
+  // Primero comprobamos si el host es un dominio oficial reconocido de alguna marca.
+  // Si lo es, se marca explícitamente como seguro y NUNCA se penaliza.
+  // Si el nombre de una marca aparece en el host pero el dominio no es ninguno de
+  // sus dominios oficiales conocidos, se trata como muy probable phishing: el
+  // puntaje se lleva directamente a 100 para que el veredicto sea "PELIGROSO",
+  // tal y como debe ser cuando alguien intenta hacerse pasar por una marca conocida.
   let brandMatch = null;
+  let officialBrand = null;
   for(const brand of BRANDS){
-    if(host.includes(brand) && !host.endsWith('.' + brand + '.com') && !(host === brand + '.com')){
-      // el nombre de marca aparece pero no como dominio oficial "marca.com"
-      const officialPattern = new RegExp(`(^|\\.)${brand}\\.(com|net|org)$`);
-      if(!officialPattern.test(host)){
+    if(marcaApareceComoPalabra(host, brand)){
+      if(marcaEsOficial(host, brand)){
+        officialBrand = brand;
+      } else if(!brandMatch){
         brandMatch = brand;
-        break;
       }
     }
   }
   if(brandMatch){
-    score += 30;
-    reasons.push({type:'flag', text:`El dominio incluye el nombre "${brandMatch}" pero no coincide con su dominio oficial — posible suplantación de marca.`});
+    score = 100;
+    reasons.unshift({type:'flag', text:`El dominio incluye el nombre "${brandMatch}" pero NO coincide con ningún dominio oficial conocido de esa marca — altísima probabilidad de phishing / suplantación de identidad.`});
+  } else if(officialBrand){
+    reasons.push({type:'pass', text:`El dominio coincide con un dominio oficial reconocido de "${officialBrand}".`});
   }
 
   // 10. Palabras señuelo en la ruta/consulta
-  const luresFound = ['login','verify','secure','account','update','confirm','signin','password']
+  const luresFound = LURE_WORDS
     .filter(w => (parsed.pathname + parsed.search).toLowerCase().includes(w));
   if(luresFound.length >= 2){
     score += 15;
@@ -624,6 +956,558 @@ function finishScan(raw, sbResult){
 
 scanBtn.addEventListener('click', runScan);
 urlInput.addEventListener('keydown', e => { if(e.key === 'Enter') runScan(); });
+
+/* ======================================================================
+   PESTAÑAS
+   ====================================================================== */
+const tabLinkBtn = document.getElementById('tabLinkBtn');
+const tabFileBtn = document.getElementById('tabFileBtn');
+const linkTab = document.getElementById('linkTab');
+const fileTab = document.getElementById('fileTab');
+
+tabLinkBtn.addEventListener('click', () => {
+  tabLinkBtn.classList.add('active'); tabFileBtn.classList.remove('active');
+  linkTab.classList.add('active'); fileTab.classList.remove('active');
+});
+tabFileBtn.addEventListener('click', () => {
+  tabFileBtn.classList.add('active'); tabLinkBtn.classList.remove('active');
+  fileTab.classList.add('active'); linkTab.classList.remove('active');
+});
+
+/* ======================================================================
+   ANÁLISIS DE ARCHIVOS
+   ====================================================================== */
+const dropzone = document.getElementById('dropzone');
+const fileInput = document.getElementById('fileInput');
+const fileChip = document.getElementById('fileChip');
+const fileChipName = document.getElementById('fileChipName');
+const fileChipSize = document.getElementById('fileChipSize');
+const fileChipRemove = document.getElementById('fileChipRemove');
+const uploadConsent = document.getElementById('uploadConsent');
+const fileScanBtn = document.getElementById('fileScanBtn');
+const fileHintText = document.getElementById('fileHintText');
+const fileScanPanel = document.getElementById('fileScanPanel');
+const fileScanLog = document.getElementById('fileScanLog');
+const fileVerdictCard = document.getElementById('fileVerdictCard');
+const fileVerdictTitle = document.getElementById('fileVerdictTitle');
+const fileVerdictBadge = document.getElementById('fileVerdictBadge');
+const checkedFile = document.getElementById('checkedFile');
+const fileTypeRow = document.getElementById('fileTypeRow');
+const malwareTags = document.getElementById('malwareTags');
+const fileReasonList = document.getElementById('fileReasonList');
+const fileScoreText = document.getElementById('fileScoreText');
+const percentMeterFill = document.getElementById('percentMeterFill');
+const engineNote = document.getElementById('engineNote');
+
+const VT_HASH_ENDPOINT = SAFE_BROWSING_PROXY + '/vt-hash';
+const VT_UPLOAD_ENDPOINT = SAFE_BROWSING_PROXY + '/vt-upload';
+const VT_ANALYSIS_ENDPOINT = SAFE_BROWSING_PROXY + '/vt-analysis';
+const VT_MAX_UPLOAD_BYTES = 32 * 1024 * 1024;
+const VT_POLL_INTERVAL_MS = 5000;
+const VT_POLL_MAX_TRIES = 24; // ~2 minutos
+
+let selectedFile = null;
+
+// --- Selección de archivo (clic o arrastrar) ---------------------------
+dropzone.addEventListener('click', () => fileInput.click());
+dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('dragover'); });
+dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+dropzone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropzone.classList.remove('dragover');
+  if(e.dataTransfer.files && e.dataTransfer.files[0]) setSelectedFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', () => {
+  if(fileInput.files && fileInput.files[0]) setSelectedFile(fileInput.files[0]);
+});
+fileChipRemove.addEventListener('click', e => {
+  e.stopPropagation();
+  selectedFile = null;
+  fileInput.value = '';
+  fileChip.classList.remove('active');
+  fileScanBtn.disabled = true;
+  fileHintText.textContent = '';
+});
+
+function formatBytes(bytes){
+  if(bytes < 1024) return `${bytes} B`;
+  if(bytes < 1024*1024) return `${(bytes/1024).toFixed(1)} KB`;
+  if(bytes < 1024*1024*1024) return `${(bytes/(1024*1024)).toFixed(1)} MB`;
+  return `${(bytes/(1024*1024*1024)).toFixed(2)} GB`;
+}
+
+function setSelectedFile(file){
+  selectedFile = file;
+  fileChipName.textContent = file.name;
+  fileChipSize.textContent = formatBytes(file.size);
+  fileChip.classList.add('active');
+  fileScanBtn.disabled = false;
+  fileHintText.textContent = '';
+  fileVerdictCard.classList.remove('active','safe','warn','danger');
+}
+
+/* ---------- Firmas binarias (magic bytes) ---------- */
+const MAGIC_SIGNATURES = [
+  { sig:[0x4D,0x5A], type:'Ejecutable de Windows (PE / .exe, .dll, .scr...)', exec:true },
+  { sig:[0x7F,0x45,0x4C,0x46], type:'Ejecutable de Linux (ELF)', exec:true },
+  { sig:[0xFE,0xED,0xFA,0xCE], type:'Ejecutable de macOS (Mach-O 32-bit)', exec:true },
+  { sig:[0xFE,0xED,0xFA,0xCF], type:'Ejecutable de macOS (Mach-O 64-bit)', exec:true },
+  { sig:[0xCA,0xFE,0xBA,0xBE], type:'Ejecutable universal de macOS o clase Java compilada', exec:true },
+  { sig:[0x25,0x50,0x44,0x46], type:'Documento PDF' },
+  { sig:[0x50,0x4B,0x03,0x04], type:'Contenedor ZIP (puede ser .zip, .docx/.xlsx/.pptx, .jar, .apk...)' },
+  { sig:[0xD0,0xCF,0x11,0xE0,0xA1,0xB1,0x1A,0xE1], type:'Documento OLE2 de Office antiguo (.doc, .xls, .ppt) — puede contener macros' },
+  { sig:[0x52,0x61,0x72,0x21], type:'Archivo comprimido RAR' },
+  { sig:[0x37,0x7A,0xBC,0xAF,0x27,0x1C], type:'Archivo comprimido 7-Zip' },
+  { sig:[0x1F,0x8B], type:'Archivo comprimido GZIP' },
+  { sig:[0xFF,0xD8,0xFF], type:'Imagen JPEG' },
+  { sig:[0x89,0x50,0x4E,0x47,0x0D,0x0A,0x1A,0x0A], type:'Imagen PNG' },
+  { sig:[0x47,0x49,0x46,0x38], type:'Imagen GIF' },
+  { sig:[0x42,0x4D], type:'Imagen BMP' },
+  { sig:[0x25,0x21,0x50,0x53], type:'Documento PostScript' },
+  { sig:[0x7B,0x5C,0x72,0x74,0x66], type:'Documento RTF' }
+];
+
+const DOC_LIKE_EXTENSIONS = ['pdf','doc','docx','xls','xlsx','ppt','pptx','txt','rtf','csv',
+  'jpg','jpeg','png','gif','bmp','webp','mp3','mp4','avi','mov','wav','odt','ods','odp'];
+
+const DANGEROUS_EXTENSIONS = ['exe','scr','com','pif','bat','cmd','vbs','vbe','js','jse','wsf',
+  'wsh','ps1','ps1xml','psc1','msi','msp','msc','jar','apk','dll','sys','drv','cpl','gadget',
+  'hta','reg','lnk','vb','ws','action','workflow','command','sh','app','iso','img'];
+
+const DOUBLE_EXT_RE = /\.[a-z0-9]{2,5}\.(exe|scr|bat|cmd|com|pif|vbs|vbe|js|jse|wsf|wsh|jar|msi|lnk|hta|ps1|scf|cpl)$/i;
+const RTLO_RE = /[\u202A-\u202E\u2066-\u2069]/;
+
+function detectMagic(bytes){
+  for(const entry of MAGIC_SIGNATURES){
+    if(bytes.length < entry.sig.length) continue;
+    let match = true;
+    for(let i=0;i<entry.sig.length;i++){
+      if(bytes[i] !== entry.sig[i]){ match = false; break; }
+    }
+    if(match) return entry;
+  }
+  return null;
+}
+
+function getExtension(filename){
+  const idx = filename.lastIndexOf('.');
+  if(idx === -1 || idx === filename.length - 1) return '';
+  return filename.slice(idx+1).toLowerCase();
+}
+
+function shannonEntropy(bytes){
+  if(bytes.length === 0) return 0;
+  const freq = new Array(256).fill(0);
+  for(let i=0;i<bytes.length;i++) freq[bytes[i]]++;
+  let entropy = 0;
+  for(let i=0;i<256;i++){
+    if(freq[i] === 0) continue;
+    const p = freq[i] / bytes.length;
+    entropy -= p * Math.log2(p);
+  }
+  return entropy;
+}
+
+/* ---------- Cadenas de código asociadas a comportamiento malicioso,
+   agrupadas por categoría de amenaza. Es una técnica de análisis estático
+   ligero (similar en espíritu a reglas YARA sencillas): no sustituye a un
+   motor antivirus real, pero es una señal adicional útil y transparente. */
+const THREAT_SIGNATURES = {
+  'Troyano de acceso remoto (RAT) / Backdoor': [
+    'createremotethread','writeprocessmemory','virtualallocex','ntunmapviewofsection',
+    'setwindowshookex','reverseshell','reverse_shell','meterpreter','cobaltstrike',
+    'backdoor','remote_access_tool','ncat.exe','/bin/sh -i'
+  ],
+  'Robo de credenciales / Infostealer / Keylogger': [
+    'getasynckeystate','getforegroundwindow','keylogger','key_logger','login data',
+    'wallet.dat','getclipboarddata','clipboardgethistory','browserleaks','stealer',
+    'chrome\\user data','\\cookies\\','discord\\local storage'
+  ],
+  'Ransomware (cifrado de archivos)': [
+    'cryptencrypt','cryptgenkey','vssadmin delete shadows','wbadmin delete',
+    'bcdedit /set','shadow copy','.locked','.encrypted','decrypt_instruction',
+    'your files have been encrypted','all your files are encrypted','ransom note',
+    'pay the ransom','restorebackup'
+  ],
+  'Descarga o instalación de malware adicional (Downloader / Dropper)': [
+    'downloadstring','downloadfile','invoke-expression','iex(new-object',
+    'bitsadmin /transfer','certutil -decode','urldownloadtofile','powershell -enc',
+    'powershell.exe -windowstyle hidden','frombase64string','-noprofile -noninteractive'
+  ],
+  'Persistencia / autoarranque no autorizado': [
+    'currentversion\\run','schtasks /create','\\currentversion\\run',
+    'software\\microsoft\\windows\\currentversion\\run','\\startup\\'
+  ],
+  'Evasión de análisis (anti-VM, anti-debug, empaquetado)': [
+    'isdebuggerpresent','checkremotedebuggerpresent','sbiedll.dll','sandboxie',
+    'vboxservice','vmware.exe','anti-vm','anti-sandbox','antidebug'
+  ],
+  'Gusano (auto-replicación)': [
+    'autorun.inf','getlogicaldrives','spread_to_removable','net send','wormgen'
+  ],
+  'Rootkit / manipulación a nivel de kernel': [
+    'ntloaddriver','zwloaddriver','ssdt hook','hidden_process','rootkit.sys'
+  ],
+  'Cryptominer / criptojacking (uso no autorizado de la CPU/GPU)': [
+    'stratum+tcp','xmrig','cryptonight','minerd','nicehash','coinhive'
+  ],
+  'Botnet / comunicación con servidor de mando y control (C2)': [
+    'command_and_control',' c2_server','beacon.dll','irc.command','ddos_attack','botnet'
+  ],
+  'Explotación de vulnerabilidades (Exploit)': [
+    'shellcode','eternalblue','metasploit','payload_generator','exploit/windows'
+  ]
+};
+
+const EICAR_STRING = 'X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*';
+
+// Traducción de las categorías de amenaza que devuelve VirusTotal
+const VT_CATEGORY_LABELS = {
+  trojan: 'Troyano', ransomware: 'Ransomware (cifrado de archivos)', worm: 'Gusano',
+  backdoor: 'Backdoor / acceso remoto no autorizado', spyware: 'Spyware (software espía)',
+  adware: 'Adware', rootkit: 'Rootkit', miner: 'Cryptominer / criptojacking',
+  downloader: 'Downloader (descarga malware adicional)', dropper: 'Dropper (instala malware adicional)',
+  pua: 'Aplicación potencialmente no deseada (PUA)', exploit: 'Exploit',
+  virus: 'Virus informático', hacktool: 'Herramienta de hacking', riskware: 'Riskware',
+  cryptor: 'Cifrador / empaquetador malicioso', keylogger: 'Keylogger',
+  infostealer: 'Robo de credenciales (Infostealer)', spammer: 'Spam / distribución masiva',
+  clicker: 'Fraude de clics (Clicker)'
+};
+
+/* ---------- Motor heurístico local (independiente de VirusTotal) ---------- */
+function analizarArchivoLocal(file, bytes){
+  const reasons = [];
+  const categories = new Set();
+  let score = 0;
+
+  const name = file.name || 'archivo_sin_nombre';
+  const ext = getExtension(name);
+  const magic = detectMagic(bytes);
+
+  let tipoDetectado = magic ? magic.type : (ext ? `Archivo de tipo .${ext} (sin firma binaria reconocida — probablemente texto/script)` : 'Tipo de archivo no identificado');
+
+  // 1. Nombre con caracteres de control Unicode (RTLO) para falsear la extensión visible
+  if(RTLO_RE.test(name)){
+    score += 35;
+    categories.add('Troyano / disfraz de tipo de archivo');
+    reasons.push({type:'flag', text:'El nombre del archivo usa caracteres Unicode de control (como RTLO) para invertir el texto y ocultar su verdadera extensión — técnica clásica de disfraz de malware.'});
+  }
+
+  // 2. Doble extensión (ej. "factura.pdf.exe")
+  if(DOUBLE_EXT_RE.test(name)){
+    score += 30;
+    categories.add('Troyano / disfraz de tipo de archivo');
+    reasons.push({type:'flag', text:`El nombre "${name}" usa una doble extensión para simular ser un tipo de archivo inofensivo mientras en realidad es ejecutable — patrón muy típico de troyanos.`});
+  }
+
+  // 3. Extensión peligrosa declarada
+  if(ext && DANGEROUS_EXTENSIONS.includes(ext)){
+    score += 20;
+    reasons.push({type:'caution', text:`La extensión ".${ext}" corresponde a un tipo de archivo que puede ejecutar código automáticamente en el sistema.`});
+  }
+
+  // 4. La firma binaria no coincide con lo que promete el nombre del archivo
+  if(magic && magic.exec && ext && DOC_LIKE_EXTENSIONS.includes(ext)){
+    score += 40;
+    categories.add('Troyano / disfraz de tipo de archivo');
+    reasons.push({type:'flag', text:`El archivo se llama ".${ext}" pero su contenido real es un ejecutable (${magic.type}) — el nombre y el icono pueden mentir, esto es un indicio muy fuerte de troyano disfrazado.`});
+  } else if(magic){
+    reasons.push({type:'pass', text:`La firma binaria del archivo corresponde a: ${magic.type}.`});
+  }
+
+  // 5. Macros en documentos ofimáticos
+  const isZipLike = bytes.length >= 4 && bytes[0]===0x50 && bytes[1]===0x4B;
+  const isOle2 = bytes.length >= 8 && bytes[0]===0xD0 && bytes[1]===0xCF && bytes[2]===0x11 && bytes[3]===0xE0;
+  if(isZipLike || isOle2){
+    const sampleLen = Math.min(bytes.length, 4 * 1024 * 1024);
+    const text = new TextDecoder('latin1').decode(bytes.subarray(0, sampleLen));
+    const lower = text.toLowerCase();
+    if(lower.includes('vbaproject.bin') || (isOle2 && lower.includes('vba'))){
+      score += 25;
+      categories.add('Malware de macro (documento ofimático)');
+      reasons.push({type:'flag', text:'El documento contiene un proyecto de macros (VBA). Los documentos de Office con macros son uno de los vectores de infección más comunes para distribuir malware.'});
+      const autoRun = ['autoopen','autoexec','document_open','workbook_open','auto_open'].some(w => lower.includes(w));
+      const shellLike = ['wscript.shell','shell(','createobject("wscript','powershell'].some(w => lower.includes(w));
+      if(autoRun || shellLike){
+        score += 20;
+        reasons.push({type:'flag', text:'Además se detectan referencias a ejecución automática y/o a comandos del sistema dentro del documento — muy probable macro maliciosa (downloader).'});
+      }
+    } else if(ext === 'docm' || ext === 'xlsm' || ext === 'pptm'){
+      score += 10;
+      reasons.push({type:'caution', text:'La extensión indica un documento habilitado para macros, aunque no se ha podido confirmar contenido de macro en el análisis local.'});
+    }
+  }
+
+  // 6. Cadena de prueba EICAR
+  {
+    const sampleLen = Math.min(bytes.length, 4096);
+    const text = new TextDecoder('latin1').decode(bytes.subarray(0, sampleLen));
+    if(text.includes(EICAR_STRING)){
+      score = 100;
+      categories.add('Archivo de prueba EICAR (estándar de la industria)');
+      reasons.unshift({type:'flag', text:'Este archivo es el EICAR Test File, la cadena estándar que usan TODOS los antivirus del mundo para probar su funcionamiento. No es malware real, pero cualquier antivirus (y este análisis) debe marcarlo como "detectado" — así es como se comprueba que la protección funciona.'});
+    }
+  }
+
+  // 7. Cadenas de comportamiento malicioso por categoría
+  {
+    const sampleLen = Math.min(bytes.length, 3 * 1024 * 1024);
+    const tailStart = Math.max(sampleLen, bytes.length - 512*1024);
+    const text = new TextDecoder('latin1').decode(bytes.subarray(0, sampleLen)).toLowerCase()
+      + (tailStart < bytes.length ? new TextDecoder('latin1').decode(bytes.subarray(tailStart)).toLowerCase() : '');
+    let hits = 0;
+    for(const [category, signatures] of Object.entries(THREAT_SIGNATURES)){
+      const found = signatures.filter(s => text.includes(s));
+      if(found.length > 0){
+        hits++;
+        categories.add(category);
+        reasons.push({type:'flag', text:`Se han encontrado cadenas de código asociadas a "${category.toLowerCase()}" (ej. "${found[0]}").`});
+      }
+    }
+    score += Math.min(hits * 15, 60);
+  }
+
+  // 8. Entropía alta en ejecutables/scripts pequeños — indicio de empaquetado/cifrado (evasión)
+  if((magic && magic.exec) || DANGEROUS_EXTENSIONS.includes(ext)){
+    const sampleLen = Math.min(bytes.length, 256*1024);
+    const entropy = shannonEntropy(bytes.subarray(0, sampleLen));
+    if(entropy > 7.5){
+      score += 15;
+      reasons.push({type:'caution', text:`El contenido tiene una entropía muy alta (${entropy.toFixed(2)}/8), típico de código empaquetado o cifrado para dificultar su detección por antivirus.`});
+    }
+  }
+
+  // 9. Archivo vacío o extremadamente pequeño declarado como ejecutable
+  if(file.size === 0){
+    reasons.push({type:'caution', text:'El archivo está vacío (0 bytes).'});
+  }
+
+  if(reasons.filter(r => r.type !== 'pass').length === 0){
+    reasons.push({type:'pass', text:'No se detectaron patrones sospechosos conocidos en el análisis local del archivo.'});
+  }
+
+  score = Math.min(score, 100);
+  return { score, reasons, categories, tipoDetectado };
+}
+
+async function sha256Hex(buffer){
+  const digest = await crypto.subtle.digest('SHA-256', buffer);
+  return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2,'0')).join('');
+}
+
+async function consultarHashVT(hash){
+  try{
+    const resp = await fetch(VT_HASH_ENDPOINT, {
+      method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({hash})
+    });
+    if(!resp.ok) return { status:'error' };
+    const data = await resp.json();
+    return { status:'ok', ...data };
+  }catch(e){ return { status:'error' }; }
+}
+
+async function subirArchivoVT(file){
+  try{
+    const form = new FormData();
+    form.append('file', file, file.name);
+    const resp = await fetch(VT_UPLOAD_ENDPOINT, { method:'POST', body: form });
+    if(!resp.ok) return { status:'error' };
+    const data = await resp.json();
+    if(!data.analysisId) return { status:'error' };
+    return { status:'ok', analysisId: data.analysisId };
+  }catch(e){ return { status:'error' }; }
+}
+
+async function esperarAnalisisVT(analysisId, onTick){
+  for(let i=0;i<VT_POLL_MAX_TRIES;i++){
+    await new Promise(r => setTimeout(r, VT_POLL_INTERVAL_MS));
+    if(onTick) onTick(i+1);
+    try{
+      const resp = await fetch(VT_ANALYSIS_ENDPOINT, {
+        method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({id: analysisId})
+      });
+      if(!resp.ok) continue;
+      const data = await resp.json();
+      // OJO: no envolver con {status:'ok', ...data} — data.status ya vale 'completed'
+      // y al hacer spread después sobrescribiría cualquier status exterior distinto.
+      if(data.status === 'completed') return data;
+    }catch(e){ /* seguimos intentando */ }
+  }
+  return { status:'timeout' };
+}
+
+function vtDerivedScore(vt){
+  if(!vt || !vt.stats) return 0;
+  const { malicious, suspicious, total } = vt.stats;
+  if(total === 0) return 0;
+  const ratio = malicious / total;
+  if(malicious >= 5 || ratio > 0.15) return 100;
+  if(malicious >= 1) return 70;
+  if(suspicious >= 3) return 55;
+  if(suspicious >= 1) return 35;
+  return 0;
+}
+
+function veredictoDeArchivo(score){
+  if(score >= 75) return { label:'PELIGROSO', cls:'danger', badge:'RIESGO ALTO' };
+  if(score >= 30) return { label:'POTENCIALMENTE PELIGROSO', cls:'warn', badge:'RIESGO MEDIO' };
+  return { label:'SEGURO', cls:'safe', badge:'BAJO RIESGO' };
+}
+
+function logFileStep(text){
+  const line = document.createElement('div');
+  line.innerHTML = `<span class="ok">✓</span> ${text}`;
+  fileScanLog.appendChild(line);
+}
+
+async function runFileScan(){
+  if(!selectedFile) return;
+  fileHintText.textContent = '';
+  fileScanBtn.disabled = true;
+  fileVerdictCard.classList.remove('active','safe','warn','danger');
+  fileScanPanel.classList.add('active');
+  fileScanLog.innerHTML = '';
+
+  const file = selectedFile;
+  let buffer, bytes;
+  try{
+    buffer = await file.arrayBuffer();
+    bytes = new Uint8Array(buffer);
+  }catch(e){
+    fileScanPanel.classList.remove('active');
+    fileScanBtn.disabled = false;
+    fileHintText.textContent = 'No se ha podido leer el archivo.';
+    return;
+  }
+
+  logFileStep('leyendo contenido del archivo...');
+  const local = analizarArchivoLocal(file, bytes);
+  await new Promise(r => setTimeout(r, 200));
+  logFileStep('comprobando firma binaria y extensión...');
+  await new Promise(r => setTimeout(r, 200));
+  logFileStep('buscando macros y cadenas de código sospechosas...');
+  await new Promise(r => setTimeout(r, 200));
+  logFileStep('calculando huella digital (SHA-256)...');
+  const hash = await sha256Hex(buffer);
+
+  logFileStep('consultando VirusTotal por huella digital...');
+  const vtHashResult = await consultarHashVT(hash);
+
+  let vt = null;
+  let vtNote = '';
+
+  if(vtHashResult.status === 'ok' && vtHashResult.found){
+    vt = vtHashResult;
+    vtNote = `VirusTotal ya conocía este archivo: ${vt.stats.malicious} de ${vt.stats.total} motores antivirus lo marcan como malicioso, y ${vt.stats.suspicious} como sospechoso.`;
+  } else if(vtHashResult.status === 'ok' && !vtHashResult.found){
+    if(uploadConsent.checked && file.size <= VT_MAX_UPLOAD_BYTES){
+      logFileStep('archivo desconocido para VirusTotal — subiendo para análisis completo...');
+      const uploadResult = await subirArchivoVT(file);
+      if(uploadResult.status === 'ok'){
+        let tries = 0;
+        const analysisResult = await esperarAnalisisVT(uploadResult.analysisId, (n) => {
+          tries = n;
+          logFileStep(`esperando el resultado del análisis en sandbox de VirusTotal (intento ${n})...`);
+        });
+        if(analysisResult.status === 'completed' && analysisResult.found){
+          vt = analysisResult;
+          vtNote = `VirusTotal terminó su análisis: ${vt.stats.malicious} de ${vt.stats.total} motores antivirus lo marcan como malicioso, y ${vt.stats.suspicious} como sospechoso.`;
+        } else if(analysisResult.status === 'timeout'){
+          vtNote = 'VirusTotal no terminó el análisis en el tiempo de espera disponible; el veredicto se basa solo en el análisis heurístico local.';
+        } else {
+          vtNote = 'No se pudo obtener el informe final de VirusTotal; el veredicto se basa solo en el análisis heurístico local.';
+        }
+      } else {
+        vtNote = 'No se pudo subir el archivo a VirusTotal en este momento; el veredicto se basa solo en el análisis heurístico local.';
+      }
+    } else if(!uploadConsent.checked){
+      vtNote = 'Este archivo no es conocido por VirusTotal. No se ha subido el contenido porque no diste tu consentimiento — el veredicto se basa solo en el análisis heurístico local.';
+    } else {
+      vtNote = 'Este archivo no es conocido por VirusTotal y supera el límite de 32 MB para subir el análisis completo — el veredicto se basa solo en el análisis heurístico local.';
+    }
+  } else {
+    vtNote = 'No se pudo consultar VirusTotal en este momento; el veredicto se basa solo en el análisis heurístico local.';
+  }
+
+  logFileStep('calculando veredicto final...');
+  await new Promise(r => setTimeout(r, 150));
+
+  finishFileScan(file, hash, local, vt, vtNote);
+}
+
+function finishFileScan(file, hash, local, vt, vtNote){
+  const reasons = local.reasons.slice();
+  const categories = new Set(local.categories);
+  let score = local.score;
+
+  const vtScore = vtDerivedScore(vt);
+  score = Math.max(score, vtScore);
+
+  if(vt){
+    if(vt.stats.malicious > 0 || vt.stats.suspicious > 0){
+      reasons.unshift({type:'flag', text: vtNote});
+      if(vt.suggestedThreatLabel){
+        reasons.push({type:'flag', text:`VirusTotal sugiere la clasificación: "${vt.suggestedThreatLabel}".`});
+      }
+      (vt.popularThreatCategories || []).forEach(cat => {
+        const label = VT_CATEGORY_LABELS[cat.toLowerCase()] || cat;
+        categories.add(label);
+      });
+      if(categories.size === 0){
+        categories.add('Malware genérico (sin clasificación específica disponible)');
+      }
+    } else {
+      reasons.push({type:'pass', text: vtNote});
+    }
+  } else if(vtNote){
+    reasons.push({type:'caution', text: vtNote});
+  }
+
+  score = Math.min(score, 100);
+  const v = veredictoDeArchivo(score);
+  const displayPercent = v.cls === 'warn'
+    ? Math.min(75, Math.max(40, Math.round(score)))
+    : Math.min(100, Math.round(score));
+
+  fileScanPanel.classList.remove('active');
+  fileScanBtn.disabled = false;
+
+  fileVerdictCard.classList.add('active', v.cls);
+  fileVerdictTitle.textContent = v.label;
+  fileVerdictBadge.textContent = v.badge;
+  checkedFile.textContent = `${file.name}  ·  ${formatBytes(file.size)}`;
+  fileTypeRow.innerHTML = `Tipo de archivo detectado: <b>${local.tipoDetectado}</b><br>SHA-256: ${hash}`;
+  fileScoreText.textContent = `${displayPercent}%`;
+  percentMeterFill.style.width = `${displayPercent}%`;
+
+  malwareTags.innerHTML = '';
+  if(v.cls !== 'safe'){
+    if(categories.size === 0) categories.add('Comportamiento sospechoso sin clasificación específica');
+    categories.forEach(cat => {
+      const tag = document.createElement('span');
+      tag.className = 'malware-tag';
+      tag.textContent = cat;
+      malwareTags.appendChild(tag);
+    });
+  }
+
+  fileReasonList.innerHTML = '';
+  reasons.forEach(r => {
+    const li = document.createElement('li');
+    li.className = r.type === 'flag' ? 'flag' : r.type === 'caution' ? 'caution' : 'pass';
+    const mark = r.type === 'flag' ? '✕' : r.type === 'caution' ? '!' : '✓';
+    li.innerHTML = `<span class="mark">${mark}</span><span>${r.text}</span>`;
+    fileReasonList.appendChild(li);
+  });
+
+  engineNote.textContent = vt
+    ? `Motores de VirusTotal que detectan el archivo: ${vt.stats.malicious} maliciosos + ${vt.stats.suspicious} sospechosos de ${vt.stats.total} analizados.`
+    : 'VirusTotal no ha podido evaluar este archivo; el resultado se basa únicamente en el análisis heurístico local.';
+
+  fileVerdictCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+fileScanBtn.addEventListener('click', runFileScan);
 </script>
 </body>
 </html>
