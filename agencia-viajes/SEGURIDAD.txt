@@ -1,0 +1,401 @@
+================================================================
+ AURORA TRAVEL — SEGURIDAD DEL SITIO WEB
+ Explicación de cada medida, en modo sencillo y en modo técnico
+================================================================
+
+ANTES DE NADA: UNA ACLARACIÓN HONESTA
+--------------------------------------
+Se pidió una web "invulnerable", que ningún ciberataque pueda tirar o
+saturar. Voy a ser directo: eso no existe, ni para Aurora Travel ni
+para Google, Amazon o un banco. Cualquiera que te venda "invulnerabilidad
+al 100%" te está mintiendo o te está vendiendo humo.
+
+Lo que sí existe, y es lo que se ha aplicado aquí, es SEGURIDAD EN
+PROFUNDIDAD ("defense in depth"): varias capas de protección puestas
+una detrás de otra, de forma que si un atacante supera una, se
+encuentra con la siguiente. El objetivo realista no es "que no pueda
+pasar nunca nada", sino:
+
+  1. Reducir al mínimo las formas en que te pueden atacar (superficie
+     de ataque pequeña).
+  2. Que un ataque que sí ocurra cueste mucho esfuerzo y dinero al
+     atacante, y aporte poco beneficio.
+  3. Que si algo falla, se note rápido (monitorización) y se pueda
+     recuperar rápido (copias de seguridad, plan de respuesta).
+
+En especial, la parte de "que no lo puedan saturar" (ataques DDoS,
+de "Denegación de Servicio Distribuida") es un problema de CAPACIDAD,
+no de código: si mil servidores de un atacante mandan tráfico basura
+a la vez, ninguna web estática por sí sola puede "defenderse" sola,
+necesita infraestructura de red por delante (un CDN/WAF como
+Cloudflare, Fastly o AWS Shield) que absorba y filtre ese tráfico
+antes de que llegue al sitio. Eso lo explico más abajo, en el punto 8.
+
+Dicho esto, vamos con cada pieza.
+
+
+1) HTTPS / TLS — el candado del navegador
+------------------------------------------
+EN SENCILLO:
+  Es el sobre cerrado en el que viaja la información entre tu
+  navegador y el servidor. Sin él, cualquiera en la misma red Wifi
+  (una cafetería, un aeropuerto) podría leer o incluso modificar lo
+  que mandas y recibes, como una postal que todo el mundo puede leer
+  por el camino.
+
+EN TÉCNICO:
+  TLS 1.2/1.3 cifra la conexión extremo a extremo y autentica al
+  servidor mediante un certificado X.509 emitido por una autoridad
+  de confianza (por ejemplo, Let's Encrypt, gratuito y automatizado).
+  Se ha añadido la cabecera HTTP Strict-Transport-Security (HSTS)
+  con "preload", que le dice al navegador: "nunca vuelvas a intentar
+  cargar este sitio por HTTP sin cifrar, ni siquiera si alguien te lo
+  pide", eliminando el hueco de los primeros milisegundos de una
+  conexión sin cifrar (ataque de degradación / SSL-stripping).
+
+
+2) Content-Security-Policy (CSP) — la lista de invitados
+-----------------------------------------------------------
+EN SENCILLO:
+  Es como decirle al navegador: "en esta página solo se puede
+  ejecutar código que venga de aquí mismo, nada de scripts de fuera
+  ni código escrito 'al vuelo'". Así, aunque un atacante consiga meter
+  un trozo de código malicioso en algún campo de la web, el navegador
+  se niega a ejecutarlo porque no viene de una fuente autorizada.
+
+EN TÉCNICO:
+  La política aplicada es:
+    default-src 'self'; script-src 'self'; style-src 'self'
+    https://fonts.googleapis.com; font-src https://fonts.gstatic.com;
+    img-src 'self' data:; connect-src 'self'; frame-ancestors 'none';
+    base-uri 'self'; form-action 'self'; object-src 'none';
+    upgrade-insecure-requests
+
+  - script-src 'self' SIN 'unsafe-inline' ni 'unsafe-eval': por eso
+    todo el JavaScript está en main.js como archivo aparte, en vez de
+    en atributos onclick="" o etiquetas <script> sueltas dentro del
+    HTML. Esto neutraliza la inmensa mayoría de los ataques XSS
+    (Cross-Site Scripting), porque aunque un atacante inyecte
+    <script>...</script> en el HTML, el navegador se niega a
+    ejecutarlo.
+  - frame-ancestors 'none': nadie puede meter esta web dentro de un
+    <iframe> en otro sitio (protege contra "clickjacking", donde te
+    engañan haciéndote clicar botones invisibles superpuestos a otra
+    página).
+  - object-src 'none': bloquea plugins antiguos (Flash, Java applets)
+    que son una fuente clásica de vulnerabilidades.
+  - form-action 'self': los formularios de esta página solo pueden
+    enviarse a este mismo dominio, no a un servidor externo que un
+    atacante haya podido inyectar.
+  - La CSP se envía dos veces por redundancia: como cabecera HTTP real
+    (archivo _headers, obligatoria y no falsificable) y como
+    <meta http-equiv> dentro del HTML (por si el hosting no aplica
+    _headers). La cabecera HTTP manda siempre sobre la meta.
+
+
+3) Otras cabeceras HTTP de seguridad (archivo _headers)
+-----------------------------------------------------------
+EN SENCILLO:
+  Son instrucciones que el servidor le da al navegador sobre cómo
+  comportarse con esta web: qué puede hacer, qué no, y qué información
+  compartir con otras páginas.
+
+EN TÉCNICO:
+  - X-Content-Type-Options: nosniff — impide que el navegador intente
+    "adivinar" el tipo de un archivo y lo ejecute como si fuera otra
+    cosa (evita ataques de MIME-sniffing).
+  - X-Frame-Options: DENY — refuerzo del frame-ancestors de la CSP
+    para navegadores antiguos que no soportan CSP nivel 2.
+  - Referrer-Policy: strict-origin-when-cross-origin — cuando alguien
+    sigue un enlace desde esta web hacia otra, solo se comparte el
+    dominio de origen, no la URL completa con parámetros que podrían
+    contener datos sensibles.
+  - Permissions-Policy — desactiva explícitamente el acceso a cámara,
+    micrófono, geolocalización, etc., que esta web no necesita. Si
+    algún script de terceros se colara, no podría pedir esos permisos.
+  - Cross-Origin-Opener-Policy / Cross-Origin-Resource-Policy /
+    Cross-Origin-Embedder-Policy — aíslan la pestaña del navegador de
+    otras pestañas/ventanas de otros orígenes, mitigando ataques de
+    canal lateral tipo Spectre a nivel de navegador.
+
+
+4) Protección contra XSS (Cross-Site Scripting)
+-----------------------------------------------------------
+EN SENCILLO:
+  XSS es cuando un atacante consigue que tu propia web ejecute código
+  suyo dentro del navegador de otra persona (por ejemplo, metiendo
+  <script>robar_tu_sesión()</script> en un campo de texto que luego
+  se muestra en pantalla sin comprobar qué contiene).
+
+EN TÉCNICO:
+  - Todo el contenido dinámico (tarjetas de destinos, testimonios) se
+    inserta con `element.textContent`, nunca con `innerHTML` sobre
+    datos variables. textContent trata cualquier cosa como texto
+    plano, nunca como HTML/JS ejecutable.
+  - No se usa `eval()`, `new Function()`, `setTimeout(string)` ni
+    similares en ningún punto del código.
+  - La CSP (punto 2) actúa como segunda barrera: aunque por error se
+    colara HTML inyectado, el navegador no ejecutaría el script.
+  - Los formularios usan atributos nativos del navegador (`pattern`,
+    `maxlength`, `type="email"`, `required`) como primer filtro, y la
+    validación real de verdad debe repetirse siempre en el servidor
+    (ver punto 6).
+
+
+5) Protección contra CSRF (Cross-Site Request Forgery)
+-----------------------------------------------------------
+EN SENCILLO:
+  Es cuando una web maliciosa consigue que tu navegador, aprovechando
+  que ya tienes sesión iniciada en otra web (por ejemplo tu banco),
+  mande una petición a esa otra web sin que tú te enteres.
+
+EN TÉCNICO:
+  Esta demo no tiene backend ni sesiones, así que no hay CSRF posible
+  todavía. El día que Aurora Travel tenga un backend real con login o
+  pagos, habría que añadir:
+  - Tokens CSRF únicos por formulario y por sesión, verificados en el
+    servidor en cada envío.
+  - Cookies de sesión con atributos `SameSite=Strict` (o `Lax`),
+    `Secure` y `HttpOnly`.
+  - form-action 'self' en la CSP, que ya está puesto desde ahora.
+
+
+6) Validación de entradas: cliente vs. servidor
+-----------------------------------------------------------
+EN SENCILLO:
+  La validación que ves en este formulario (que no dejes el campo
+  vacío, que el correo tenga arroba, etc.) es solo para que la
+  persona que usa la web tenga una buena experiencia. Un atacante no
+  usa el formulario: manda las peticiones directamente al servidor,
+  saltándose por completo el navegador y tu JavaScript.
+
+EN TÉCNICO:
+  Regla de oro: "nunca confíes en el cliente". La validación en
+  main.js (patrones regex, maxlength, checkValidity()) mejora la
+  experiencia de usuario y reduce peticiones basura, pero NO es una
+  medida de seguridad por sí sola. Un backend real para este
+  formulario debería:
+  - Revalidar tipo, longitud y formato de cada campo en el servidor.
+  - Usar consultas parametrizadas o un ORM si en algún momento hay
+    base de datos (para evitar inyección SQL).
+  - Sanear/escapar cualquier dato antes de reenviarlo o mostrarlo en
+    otra parte (por ejemplo, en un correo de confirmación en HTML).
+  - Limitar el tamaño máximo del cuerpo de la petición.
+
+
+7) Protección contra bots y spam
+-----------------------------------------------------------
+EN SENCILLO:
+  Los formularios abiertos a internet reciben constantemente envíos
+  automáticos de bots (spam, intentos de phishing, escaneo). El
+  "honeypot" es un campo invisible que una persona nunca rellena
+  porque no lo ve, pero que un bot que rellena todos los campos sí
+  completa. Si ese campo llega relleno, sabemos que es un bot y
+  descartamos el envío sin decir nada.
+
+EN TÉCNICO:
+  - Se han añadido campos honeypot (`web`, `asunto2`) ocultos con CSS
+    "off-screen" (no con display:none, que algunos bots detectan y
+    evitan) y con `tabindex="-1"` y `autocomplete="off"` para que
+    tampoco lo rellenen gestores de autocompletado ni lectores de
+    pantalla los anuncien.
+  - Esto filtra bots simples, no todos. Un backend real en producción
+    debería añadir además un captcha invisible moderno (por ejemplo,
+    Cloudflare Turnstile o hCaptcha) y limitación de envíos por IP/
+    tiempo (rate limiting) en el propio servidor.
+
+
+8) Protección contra saturación y DDoS — la parte más importante
+-----------------------------------------------------------
+EN SENCILLO:
+  Imagina la web como una tienda con una puerta. Un ataque DDoS es
+  como mandar a la vez diez mil personas de mentira a bloquear la
+  puerta para que los clientes reales no puedan entrar. La tienda por
+  sí sola (por muy bien organizada que esté por dentro) no puede
+  hacer nada contra eso: necesita un "portero" muy grande delante de
+  la puerta que reconozca a las diez mil personas de mentira y no las
+  deje ni acercarse, dejando pasar solo a la gente real.
+
+  Ese "portero" es un CDN/WAF (Cloudflare, Fastly, AWS CloudFront +
+  Shield, etc.): una red gigante de servidores repartida por el mundo
+  que se pone delante del sitio real, filtra el tráfico malicioso y
+  solo dice "está bien saturado" cuando el volumen es tan bestial que
+  ni siquiera ellos pueden con él (algo que solo Netflix, Google o
+  gobiernos suelen llegar a sufrir, y aun así con mitigación parcial,
+  no inmunidad total).
+
+EN TÉCNICO:
+  Ninguna medida a nivel de HTML/CSS/JS puede detener un ataque
+  volumétrico (capa 3/4, ej. UDP flood, SYN flood) ni una avalancha de
+  peticiones HTTP legítimas en apariencia (capa 7, ej. HTTP flood).
+  Eso se combate con infraestructura de red, no con código de la
+  página. Recomendaciones reales para este sitio:
+
+  - Servir el sitio detrás de un CDN con protección anti-DDoS
+    integrada (Cloudflare, incluso en su plan gratuito, ya incluye
+    mitigación de capa 3/4 y una buena parte de capa 7; también
+    GitHub Pages + Cloudflare, Netlify, Vercel o AWS CloudFront).
+  - Activar un WAF (Web Application Firewall) con reglas contra los
+    patrones de ataque más comunes (inyección SQL, XSS, escaneo de
+    rutas, bots conocidos).
+  - Rate limiting: limitar cuántas peticiones puede hacer una misma
+    IP por minuto, sobre todo en endpoints "caros" como formularios o
+    búsquedas.
+  - Anycast: el propio CDN reparte la carga entre decenas de centros
+    de datos, así que un ataque tiene que dividirse entre todos ellos
+    en vez de tumbar un único servidor.
+  - Como este sitio es HTML/CSS/JS estático (sin backend propio ni
+    base de datos que consultar en cada visita), su "superficie de
+    ataque" ya es mucho menor que la de una web con backend dinámico:
+    no hay consultas costosas que un atacante pueda forzar a repetir
+    miles de veces para agotar la base de datos.
+
+  Conclusión honesta: con un buen CDN/WAF delante, Aurora Travel
+  aguantaría sin caerse la inmensísima mayoría de los ataques DDoS que
+  existen hoy (que son, sobre todo, ataques oportunistas contra
+  webs sin protección). Pero decir que "ningún ataque, nunca, bajo
+  ninguna circunstancia" podría afectarla no sería una afirmación
+  técnica seria, sería una promesa de marketing.
+
+
+9) Dependencias externas e integridad de recursos
+-----------------------------------------------------------
+EN SENCILLO:
+  Cuando una web carga cosas de fuera (una tipografía, una librería
+  de JavaScript de un CDN externo), confía en que ese recurexterno no
+  ha sido manipulado. Si alguien lo manipula, tu web ejecuta ese
+  código sin saberlo.
+
+EN TÉCNICO:
+  - El único recurso externo de este sitio son las tipografías de
+    Google Fonts, cargadas por CSS (no ejecutan JavaScript, riesgo
+    mínimo) y ya restringidas en la CSP a `fonts.googleapis.com` /
+    `fonts.gstatic.com` exclusivamente.
+  - Deliberadamente NO se ha usado ninguna librería JavaScript de
+    terceros vía CDN: todo el código es propio, en main.js, servido
+    desde el propio dominio. Esto elimina de raíz el riesgo de un
+    "ataque a la cadena de suministro" (supply chain attack) vía un
+    CDN de terceros comprometido.
+  - Si en el futuro se añade alguna librería externa, debe cargarse
+    con el atributo `integrity="sha384-..."` (Subresource Integrity),
+    que hace que el navegador verifique el hash del archivo antes de
+    ejecutarlo, y rechace cualquier versión modificada.
+
+
+10) Principio de menor privilegio (para cuando haya backend)
+-----------------------------------------------------------
+EN SENCILLO:
+  Cada pieza del sistema debe tener acceso solo a lo mínimo que
+  necesita para hacer su trabajo, ni un permiso más. Así, si esa
+  pieza se ve comprometida, el daño queda contenido.
+
+EN TÉCNICO:
+  Esta web, al ser estática, no tiene usuarios de base de datos,
+  claves de API en el cliente ni backend propio, así que este punto
+  no aplica todavía en la práctica — pero es la guía para cuando lo
+  tenga: credenciales de base de datos con permisos mínimos (sin
+  DROP TABLE si el servicio solo necesita leer/escribir filas),
+  claves de API de terceros guardadas en el servidor o en un proxy
+  (nunca en el JavaScript del navegador, donde cualquiera puede
+  verlas con "Ver código fuente"), y secretos gestionados con un
+  gestor de secretos (Vault, variables de entorno cifradas), no en
+  archivos subidos al repositorio.
+
+
+11) Monitorización, registro y alertas
+-----------------------------------------------------------
+EN SENCILLO:
+  Es tener cámaras de seguridad y una alarma: no evitan que intenten
+  entrar, pero te avisan al momento si pasa algo raro, para poder
+  reaccionar rápido.
+
+EN TÉCNICO:
+  Recomendado en producción: logs de acceso del CDN/servidor,
+  alertas automáticas ante picos anómalos de tráfico o de errores
+  4xx/5xx, un panel de estado (uptime monitoring) que avise por
+  correo/SMS si el sitio deja de responder, y revisión periódica de
+  esos registros en busca de patrones de escaneo o fuerza bruta.
+
+
+12) Copias de seguridad y recuperación
+-----------------------------------------------------------
+EN SENCILLO:
+  Si a pesar de todo algo sale mal (un error humano, un fallo del
+  proveedor de hosting, un ataque que sí cause daño), poder volver al
+  último estado bueno conocido en minutos, no en días.
+
+EN TÉCNICO:
+  Todo el sitio vive en control de versiones (git), lo que ya es en sí
+  una copia de seguridad completa con historial de cambios. Para un
+  backend real se añadiría: copias automáticas y cifradas de la base
+  de datos, retención en al menos dos ubicaciones distintas, y
+  pruebas periódicas de restauración (una copia que nunca se ha
+  probado a restaurar no es una copia de seguridad fiable).
+
+
+13) Actualizaciones y gestión de parches
+-----------------------------------------------------------
+EN SENCILLO:
+  El software (sistemas operativos, librerías, el propio hosting)
+  recibe actualizaciones que corrigen fallos de seguridad
+  descubiertos. No actualizar es dejar la puerta abierta a problemas
+  ya conocidos y ya resueltos por otros.
+
+EN TÉCNICO:
+  Este sitio, al no depender de librerías de terceros ni de un
+  servidor propio que mantener (se apoya en un CDN/hosting gestionado
+  como GitHub Pages, Cloudflare Pages o Netlify), reduce
+  drásticamente la superficie que requiere parcheo manual: el
+  proveedor de hosting se encarga de mantener actualizada su propia
+  infraestructura.
+
+
+14) Pruebas de seguridad
+-----------------------------------------------------------
+EN SENCILLO:
+  Antes de dar algo por "seguro", hay que intentar romperlo tú mismo
+  (o contratar a alguien para que lo intente) en condiciones
+  controladas, para encontrar los fallos antes que un atacante real.
+
+EN TÉCNICO:
+  Prácticas recomendadas antes de un lanzamiento real: escaneo
+  automatizado con herramientas como OWASP ZAP, comprobación de
+  cabeceras con herramientas como Mozilla Observatory o
+  securityheaders.com, y, si el presupuesto lo permite, una auditoría
+  de pentesting profesional centrada en el checklist de OWASP Top 10.
+
+
+15) Plan de respuesta ante incidentes
+-----------------------------------------------------------
+EN SENCILLO:
+  Saber de antemano qué hacer si algo pasa, en vez de improvisar en
+  pleno caos. Como un plan de evacuación de incendios: mejor tenerlo
+  escrito y no usarlo nunca, que necesitarlo y no tenerlo.
+
+EN TÉCNICO:
+  Un plan mínimo incluye: a quién avisar primero, cómo aislar el
+  sistema afectado sin destruir pruebas, cómo restaurar desde copia
+  de seguridad, y un análisis posterior ("post-mortem") sin buscar
+  culpables, centrado en qué capa de defensa falló y cómo reforzarla.
+
+
+RESUMEN FINAL
+-----------------------------------------------------------
+Esta web aplica, dentro de lo que permite ser un sitio estático:
+HTTPS/HSTS, una CSP estricta sin código inline, cabeceras de
+seguridad completas, prevención de XSS por diseño (textContent,
+sin eval), honeypots anti-spam, cero dependencias externas de
+JavaScript, y validación de formularios como primera capa (a
+completar siempre con validación de servidor si se añade un backend).
+
+Lo que la web NO puede hacer por sí misma es pararse a un ejército de
+bots mandando tráfico basura: eso se resuelve poniendo el sitio
+detrás de un CDN/WAF con protección DDoS (Cloudflare y similares),
+que es la pieza de infraestructura, no de código, que de verdad marca
+la diferencia en un ataque de saturación real.
+
+"Invulnerable al 100%, ante cualquier ataque, para siempre" no es un
+objetivo alcanzable por nadie. "Muy difícil, muy caro y muy poco
+rentable de atacar, y capaz de recuperarse rápido si algo pasa" sí lo
+es — y es exactamente lo que este diseño persigue.
+================================================================

@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="index, follow">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<!--
+  Content-Security-Policy va duplicada aquí como <meta> por si el sitio
+  se abre sin pasar por el servidor/CDN que aplica el archivo _headers.
+  La copia real y obligatoria es la de _headers (las cabeceras HTTP
+  no se pueden falsificar desde el HTML, la meta sí es solo una ayuda).
+-->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'">
+<title>Aurora Travel · Agencia de viajes</title>
+<meta name="description" content="Aurora Travel — agencia de viajes imaginaria. Escapadas, viajes a medida y aventuras por el mundo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<a class="skip-link" href="#contenido">Saltar al contenido</a>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="#top">
+      <span class="brand-mark" aria-hidden="true">✦</span>
+      Aurora <span>Travel</span>
+    </a>
+    <nav class="main-nav" aria-label="Navegación principal">
+      <a href="#destinos">Destinos</a>
+      <a href="#servicios">Servicios</a>
+      <a href="#opiniones">Opiniones</a>
+      <a href="#contacto">Contacto</a>
+    </nav>
+    <a class="btn btn-ghost nav-cta" href="#contacto">Reservar</a>
+  </div>
+</header>
+
+<main id="contenido">
+
+  <section id="top" class="hero">
+    <div class="wrap hero-inner">
+      <p class="eyebrow">Agencia de viajes · desde 2011 (ficticia)</p>
+      <h1>El mundo tiene demasiados sitios buenos<br> para quedarse en el sofá.</h1>
+      <p class="hero-sub">Diseñamos escapadas y viajes a medida, sin sorpresas ni letra pequeña. Tú eliges el destino, nosotros nos encargamos del resto.</p>
+
+      <form id="search-form" class="search-card" novalidate autocomplete="off">
+        <h2 class="visually-hidden">Buscar viaje</h2>
+
+        <div class="field">
+          <label for="destino">Destino</label>
+          <input
+            type="text"
+            id="destino"
+            name="destino"
+            placeholder="¿A dónde te apetece ir?"
+            maxlength="60"
+            pattern="[\p{L}\p{N}\s,.\-]{2,60}"
+            required
+          >
+        </div>
+
+        <div class="field">
+          <label for="salida">Salida</label>
+          <input type="date" id="salida" name="salida" required>
+        </div>
+
+        <div class="field">
+          <label for="regreso">Regreso</label>
+          <input type="date" id="regreso" name="regreso" required>
+        </div>
+
+        <div class="field field-small">
+          <label for="viajeros">Viajeros</label>
+          <input type="number" id="viajeros" name="viajeros" min="1" max="20" value="2" required>
+        </div>
+
+        <!-- Honeypot anti-spam: invisible para personas, atractivo para bots.
+             No sustituye la validación en servidor, solo reduce ruido. -->
+        <div class="hp-field" aria-hidden="true">
+          <label for="web">No rellenar este campo</label>
+          <input type="text" id="web" name="web" tabindex="-1" autocomplete="off">
+        </div>
+
+        <button type="submit" class="btn btn-primary">Buscar viaje</button>
+        <p id="search-feedback" class="form-feedback" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+  </section>
+
+  <section id="destinos" class="section">
+    <div class="wrap">
+      <h2>Destinos con más buscados</h2>
+      <p class="section-sub">Una muestra de lo que preparamos cada temporada.</p>
+
+      <div class="card-grid" id="destinos-grid">
+        <!-- Las tarjetas se generan por JS a partir de datos fijos (main.js),
+             usando textContent en vez de innerHTML para evitar XSS. -->
+      </div>
+    </div>
+  </section>
+
+  <section id="servicios" class="section section-alt">
+    <div class="wrap">
+      <h2>Por qué reservar con nosotros</h2>
+      <div class="feature-grid">
+        <article class="feature">
+          <span class="feature-icon" aria-hidden="true">🧭</span>
+          <h3>Viajes a medida</h3>
+          <p>Itinerarios diseñados por agentes reales, no por un formulario genérico.</p>
+        </article>
+        <article class="feature">
+          <span class="feature-icon" aria-hidden="true">🛡️</span>
+          <h3>Pago protegido</h3>
+          <p>Pasarela de pago cifrada y verificada; nunca guardamos tu tarjeta completa en nuestros servidores.</p>
+        </article>
+        <article class="feature">
+          <span class="feature-icon" aria-hidden="true">📞</span>
+          <h3>Soporte 24/7</h3>
+          <p>Asistencia en destino ante cualquier imprevisto, todos los días del año.</p>
+        </article>
+        <article class="feature">
+          <span class="feature-icon" aria-hidden="true">💶</span>
+          <h3>Precio cerrado</h3>
+          <p>Lo que ves en la reserva es lo que pagas. Sin cargos ocultos de última hora.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="opiniones" class="section">
+    <div class="wrap">
+      <h2>Lo que cuentan quienes ya viajaron</h2>
+      <div class="testimonial-grid" id="testimonios-grid">
+        <!-- Generado por JS con textContent -->
+      </div>
+    </div>
+  </section>
+
+  <section id="contacto" class="section section-alt">
+    <div class="wrap contact-wrap">
+      <div class="contact-copy">
+        <h2>Cuéntanos tu próximo viaje</h2>
+        <p>Escríbenos y un agente te responde en menos de 24&nbsp;horas. También puedes llamarnos de 9:00 a 20:00.</p>
+        <ul class="contact-list">
+          <li>✉️ hola@aurora-travel.example</li>
+          <li>📞 +34 900 000 000</li>
+          <li>📍 Calle Ficticia 12, Madrid (España)</li>
+        </ul>
+        <p class="contact-note">Formulario de demostración: no envía datos a ningún servidor real. Solo muestra cómo se validaría de forma segura.</p>
+      </div>
+
+      <form id="contact-form" class="contact-form" novalidate autocomplete="off">
+        <div class="field">
+          <label for="nombre">Nombre</label>
+          <input type="text" id="nombre" name="nombre" maxlength="80" required>
+        </div>
+        <div class="field">
+          <label for="email">Correo electrónico</label>
+          <input type="email" id="email" name="email" maxlength="120" required>
+        </div>
+        <div class="field">
+          <label for="mensaje">Mensaje</label>
+          <textarea id="mensaje" name="mensaje" rows="4" maxlength="600" required></textarea>
+        </div>
+
+        <div class="hp-field" aria-hidden="true">
+          <label for="asunto2">No rellenar este campo</label>
+          <input type="text" id="asunto2" name="asunto2" tabindex="-1" autocomplete="off">
+        </div>
+
+        <button type="submit" class="btn btn-primary">Enviar mensaje</button>
+        <p id="contact-feedback" class="form-feedback" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© <span id="year"></span> Aurora Travel — proyecto de demostración, no es una empresa real.</p>
+    <p class="footer-security">Sitio construido siguiendo buenas prácticas de seguridad web. Detalles en <code>SEGURIDAD.txt</code>.</p>
+  </div>
+</footer>
+
+<script src="main.js"></script>
+</body>
+</html>
